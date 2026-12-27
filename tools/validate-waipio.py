@@ -206,9 +206,36 @@ def check_liuqin(path, overlay):
             require(amp.get('sound-name-prefix') == prefix,
                     f'{bus}-{address} speaker position changed')
 
-    adc = nodes[target('pmk8350_adc_tm')]
-    require(len(cells(adc, 'io-channels')) == 16,
-            'ADC7 thermal channel cells do not match the eight inputs')
+    # Follow the same two lookups as qcom-spmi-adc-tm5, after DTBO fixups.
+    zones = target('thermal_zones')
+    tm = target('pmk8350_adc_tm')
+    vadc = target('pmk8350_vadc')
+    tm_id, = cells(nodes[tm], 'phandle')
+    vadc_id, = cells(nodes[vadc], 'phandle')
+    channels = [
+        ('cpu_therm', 'pm8350_skin_therm'),
+        ('flash_therm', 'pm8350_flash_therm'),
+        ('quiet_therm', 'pm8350_quiet_therm'),
+        ('backlight_therm', 'pm8350_lcd_therm'),
+        ('conn_therm', 'pm8350b_conn_therm'),
+        ('charger_therm0', 'pm8350b_sc8551A_therm'),
+        ('wifi_therm', 'pmr735a_wifi_therm'),
+        ('xo_therm', 'pmk8475_xo_therm'),
+    ]
+    require(sum(p.rpartition('/')[0] == tm for p in nodes) == len(channels),
+            'unexpected ADC_TM5 channel count')
+    for slot, (zone, sensor) in enumerate(channels):
+        child = nodes.get(f'{tm}/channel@{slot}', {})
+        require('reg' in child and cells(child, 'reg') == (slot,),
+                f'ADC_TM5 requires local slot {slot} for {zone}')
+        source, = cells(nodes[f'{vadc}/{sensor}'], 'reg')
+        require(cells(child, 'io-channels') == (vadc_id, source),
+                f'{zone} has the wrong VADC source')
+        require('qcom,ratiometric' in child and
+                cells(child, 'qcom,hw-settle-time-us') == (200,),
+                f'{zone} has incorrect thermistor settings')
+        require(cells(nodes[f'{zones}/{zone}'], 'thermal-sensors') == (tm_id, slot),
+                f'{zone} does not reference ADC_TM5 slot {slot}')
     for channel in ['skin', 'flash', 'quiet', 'lcd']:
         sensor = nodes[target('pmk8350_vadc') + '/pm8350_' + channel + '_therm']
         value = cells(sensor, 'reg')
