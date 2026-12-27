@@ -3252,8 +3252,14 @@
 	status = "disabled";
 };
 
+&thermal_zones {
+	socd {
+		thermal-sensors = <&bcl_soc>;
+	};
+};
+
 &bcl_soc {
-        status = "disabled";
+	status = "okay";
 };
 
 &usb0 {
