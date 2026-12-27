@@ -206,6 +206,12 @@ def check_liuqin(path, overlay):
             require(amp.get('sound-name-prefix') == prefix,
                     f'{bus}-{address} speaker position changed')
 
+    monitor = nodes[target('soc') + '/adsp-sleepmon']
+    require(monitor.get('compatible') == b'qcom,adsp-sleepmon\0' and
+            all(cells(monitor, 'qcom,wait_time_' + mode) == (45,) for mode in ('lpm', 'lpi')) and
+            not any('panic' in prop for prop in monitor),
+            'ADSP audio activity monitor must be present without panic options')
+
     # Follow the same two lookups as qcom-spmi-adc-tm5, after DTBO fixups.
     zones = target('thermal_zones')
     tm = target('pmk8350_adc_tm')

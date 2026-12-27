@@ -4,6 +4,13 @@
 #include <dt-bindings/clock/qcom,gcc-waipio.h>
 #include <dt-bindings/clock/qcom,rpmh.h>
 &soc {
+	/* PAL reports active and low-power streams through msm_adsp_sleepmon. */
+	adsp-sleepmon {
+		compatible = "qcom,adsp-sleepmon";
+		qcom,wait_time_lpm = <45>;
+		qcom,wait_time_lpi = <45>;
+	};
+
 	gpio_keys {
 		hall_key {
 			label = "hall_key";
